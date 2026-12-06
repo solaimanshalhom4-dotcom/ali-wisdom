@@ -1,0 +1,47 @@
+name: Daily reel
+on:
+  schedule:
+    - cron: "0 17 * * *"   # 17:00 UTC = 21:00 Dubai (one hour after the image post)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build video only, do not publish (1 = yes)"
+        default: "1"
+      force_id:
+        description: "Make a reel for a specific saying id (optional)"
+        default: ""
+permissions:
+  contents: write
+concurrency:
+  group: daily-post
+  cancel-in-progress: false
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt && playwright install --with-deps chromium
+      - name: Git identity
+        run: |
+          git config user.name "ali-wisdom-bot"
+          git config user.email "bot@users.noreply.github.com"
+      - name: Build and publish reel
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || '0' }}
+          FORCE_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.force_id || '' }}
+        run: python reel.py
+      - name: Keep built video (for dry runs)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: built-reel
+          path: media/reel_*.mp4
+          if-no-files-found: ignore
