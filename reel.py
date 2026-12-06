@@ -49,7 +49,7 @@ def ig_reel(video_url, caption):
     uid = P.env("IG_USER_ID")
     c = P.check(requests.post(f"https://{host}/{V}/{uid}/media",
                               data=dict(media_type="REELS", video_url=video_url, caption=caption,
-                                        share_to_feed="true", access_token=tok), timeout=90),
+                                        share_to_feed="false", access_token=tok), timeout=90),
                 "IG reel container")
     cid = c["id"]
     for _ in range(60):  # up to ~5 min
