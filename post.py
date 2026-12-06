@@ -119,11 +119,7 @@ def main():
     git("push", "origin", f"HEAD:{BRANCH}")
     wait_url(url)
 
-    caption = row["caption"].replace("
-", "
-").replace("
-", "
-")
+    caption = chr(10).join(row["caption"].splitlines())
     errors = []
     if not row["ig_post_id"]:
         try:
