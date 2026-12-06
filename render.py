@@ -36,9 +36,11 @@ def esc(s: str) -> str:
     return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
-def render(text: str, source: str, out_jpg: pathlib.Path, require_fonts: bool = True):
-    html = HTML % dict(W=W, H=H, base=(BASE / "base.png").as_uri(),
-                       q="«%s»" % esc(text), s=esc(short_source(source)))
+def render_image(text: str, source: str, require_fonts: bool = True, bare: bool = False) -> Image.Image:
+    """Render the design; bare=True renders the template without quote/source text."""
+    q = "" if bare else "\u00ab%s\u00bb" % esc(text)
+    s_ = "" if bare else esc(short_source(source))
+    html = HTML % dict(W=W, H=H, base=(BASE / "base.png").as_uri(), q=q, s=s_)
     with tempfile.TemporaryDirectory() as d:
         tmp = pathlib.Path(d) / "page.html"
         tmp.write_text(html, encoding="utf-8")
@@ -52,7 +54,11 @@ def render(text: str, source: str, out_jpg: pathlib.Path, require_fonts: bool = 
             pg.wait_for_timeout(300)
             pg.screenshot(path=str(png), clip={"x": 0, "y": 0, "width": W, "height": H})
             b.close()
-        if require_fonts and not fonts_ok:
+        if require_fonts and not bare and not fonts_ok:
             raise RuntimeError("Amiri font failed to load; refusing to publish a fallback-font image")
-        Image.open(png).convert("RGB").resize((1080, 1350), Image.LANCZOS).save(out_jpg, "JPEG", quality=95, optimize=True)
+        return Image.open(png).convert("RGB").resize((1080, 1350), Image.LANCZOS)
+
+
+def render(text: str, source: str, out_jpg: pathlib.Path, require_fonts: bool = True):
+    render_image(text, source, require_fonts).save(out_jpg, "JPEG", quality=95, optimize=True)
     return out_jpg
